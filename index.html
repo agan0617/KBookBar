@@ -612,7 +612,7 @@ body.ttsbar-on.player-open .toast{bottom:calc(150px + var(--ttsbar-h))}
 
 /* 網頁版本：每次改這個檔案推上去都要跟著改（年.月.日，同一天第二版起加 .2、.3）。
    書架最上面會顯示，「檢查更新」拿線上那份的這一行來比 */
-const WEB_VERSION = '2026.11.11.4';
+const WEB_VERSION = '2026.12.10.1';
 
 /* ───────── 小工具 ───────── */
 const $ = (s, r = document) => r.querySelector(s);
@@ -727,6 +727,17 @@ if (prefs.castRev < 5) {
   if (c) for (const k of ['m', 'om', 'b']) if (c[k] && c[k].v === 'azure:zh-CN-YunzeNeural') c[k].v = 'azure:zh-CN-YunxiNeural';
   prefs.castRev = 5; savePrefs();
 }
+// 2026-12-10 Ken 改成對白預設跟旁白同一個聲音（CAST_DEFAULT）：存過的設定裡還是舊預設的換掉——雲端那份男角雲希、
+// 女角曉伊的，手機語音那份沒指定聲音（只用音高分男女）的，都改回同旁白、音高 1；自己挑了別的聲音的不動
+if (prefs.castRev < 6) {
+  const old = { m: 'azure:zh-CN-YunxiNeural', om: 'azure:zh-CN-YunxiNeural', b: 'azure:zh-CN-YunxiNeural', f: 'azure:zh-CN-XiaoyiNeural', of: 'azure:zh-CN-XiaoyiNeural', g: 'azure:zh-CN-XiaoyiNeural' };
+  const cv = prefs.castVoices || {};
+  for (const [k, v] of Object.entries(old)) {
+    if (cv.cloud && cv.cloud[k] && cv.cloud[k].v === v) cv.cloud[k] = { v: '', p: 1 };
+    if (cv.device && cv.device[k] && !cv.device[k].v) cv.device[k] = { v: '', p: 1 };
+  }
+  prefs.castRev = 6; savePrefs();
+}
 // 2026-11-11 翻頁鈕預設改置中：之前的預設「靠左」分不出是不是自己選的，一律換成置中一次；選了靠右的不動
 if (!prefs.pgRev) {
   if (prefs.pgSide === 'left') prefs.pgSide = 'center';
@@ -836,7 +847,7 @@ pronounce:
 - 念到**章名、小節標題**時，前後會各停一下、念得慢一點，聽得出那是標題不是內文；換段也會停一下，換章停最久，對話前後會留個空（App 要 1.5 以上，1.4 只有標題停頓）。語速調快時停頓跟著縮短。
 - **念錯字了**：選取念錯的詞，下方會出現「修正讀音」，輸入同音字（例如「重新」寫成「蟲新」），可以先**試聽**，再選要套用到「這本書」「同系列」「同作者」或「所有書」（書有填系列、作者才會出現那兩格）。一般的詞（重新、重來）選所有書；人名選同系列或這本書。畫面上照樣是原文，只有朗讀會換；正在念的話，存好會從這一段重新念。只選一個字會提醒你：那個字在書裡每次出現都會被換掉，最好選整個詞。
 - **讀音字典**：朗讀設定裡的「讀音字典…」可以一次看、一次改這本書、同系列、同作者、所有書四份字典；書卡「⋯」→ 編輯也有這本書的讀音欄。書檔 frontmatter 的「pronounce:」算在「這本書」裡，同一個詞以網頁上改的為準。好幾份都寫了同一個詞時，越具體的優先：這本書 → 系列 → 作者 → 所有書。字典存在書架上，每台裝置都一樣。
-- **對白換聲音**：書有**角色表**時，對白依說話的人換聲音——旁白照「語音」，男、女、老男、老女、少年、少女各用指定的聲音。角色表在書卡「⋯」→ 編輯的「角色」欄（一行一個「名字 = 男」，稱呼也可以寫，例如「老婦 = 老女」），或請 Claude 做；書的內容不會被改。誰在說話是照「某某道：」這類寫法判斷的，偶爾會配錯。朗讀設定的「對白換聲音…」可以關掉、或換各角色的聲音和音高：App 裡雲端語音、手機語音各一份（雲端額度用完改用手機語音時套用後者），網頁是瀏覽器語音一份，都存在各自的裝置。App 要 1.13 以上。
+- **對白換聲音**：書有**角色表**時，對白可以依說話的人換聲音——旁白照「語音」，男、女、老男、老女、少年、少女各用指定的聲音。**預設每個角色都跟旁白同一個聲音**，要分聲音請到朗讀設定的「對白換聲音…」替角色挑。角色表在書卡「⋯」→ 編輯的「角色」欄（一行一個「名字 = 男」，稱呼也可以寫，例如「老婦 = 老女」），或請 Claude 做；書的內容不會被改。誰在說話是照「某某道：」這類寫法判斷的，偶爾會配錯。朗讀設定的「對白換聲音…」可以關掉、或換各角色的聲音和音高：App 裡雲端語音、手機語音各一份（雲端額度用完改用手機語音時套用後者），網頁是瀏覽器語音一份，都存在各自的裝置。App 要 1.13 以上。
 - **場景分隔**：整段只有符號的（例如「＊＊＊」）不念，換成停久一點。
 - **表格、一行一行的段落**：表格一列的欄位之間、段落裡的換行處（詩、歌詞、地址）會停一下；中文旁邊的半形標點（, . ? ! : ;）當全形念，中文字之間多出來的空格不算。
 - **符號和數字**：破折號、刪節號念成停頓；「2.5×」念「2.5 倍」、「3×4」念「3 乘 4」、「3～5」念「3 到 5」；「II」「IV」這類羅馬數字念成中文數字；「網頁／App」的斜線念成停頓。
@@ -1940,7 +1951,7 @@ function castDialog() {
         <p class="hint">${status}${oldApp ? '<br><b>要 App 1.13 以上</b>才會換聲音，請到書架上方「檢查更新」下載新版。' : ''}</p>
         ${kinds.length > 1 ? `<label>聲音配置</label><div class="seg" id="castKind">${kinds.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>` : ''}
         <div id="castRows"></div>
-        <p class="hint">「其他」是認不出誰在說話的對白。「同旁白」＝跟旁白同一個聲音，只用音高分男女。指定的聲音沒下載或用不了時，改用旁白的聲音。${NATIVE ? '雲端語音額度用完、斷網時會自動改用手機語音，這時套用「手機語音」那份。' : ''}</p>
+        <p class="hint">「其他」是認不出誰在說話的對白。預設每個角色都是「同旁白」、音高 1×，念起來跟旁白一模一樣；想讓對白分男女，就替角色挑聲音或調音高。指定的聲音沒下載或用不了時，改用旁白的聲音。${NATIVE ? '雲端語音額度用完、斷網時會自動改用手機語音，這時套用「手機語音」那份。' : ''}</p>
         <div class="actions"><button class="btn left" type="button" data-reset>還原預設</button><button class="btn" type="button" data-x>取消</button><button class="btn primary" type="submit">儲存</button></div>
       </form>`);
     const rows = () => {
@@ -2617,19 +2628,10 @@ const speechText = (el, silent) => silent || isBreak(el) ? '' : speakable(R.pron
    角色 → {v: 聲音 id（空字串＝跟旁白一樣）, p: 音高倍率}。旁白一律是朗讀設定的「語音」。 */
 const CAST_ROLES = [['m', '男'], ['f', '女'], ['om', '老男'], ['of', '老女'], ['b', '少年'], ['g', '少女'], ['u', '其他']]; // 其他＝認不出是誰說的
 const CAST_KEY = Object.fromEntries(CAST_ROLES.map(([k, l]) => [l, k]));
-const CAST_DEFAULT = {
-  // 男角都用雲希、女角都用曉伊，老中青靠音高分（老 0.9、一般 1、少年少女 1.1）（2026-11-04 Ken 指定改回同一個聲音；
-  // 同日早上先用雲澤，Ken 嫌太老改雲希；10-30 試過男女老少各用一個聲音：男雲楓、老男雲澤、少年雲希、女曉墨、老女曉睿、少女曉伊）。旁白是雲健紀錄片風格
-  cloud: {
-    m: { v: 'azure:zh-CN-YunxiNeural', p: 1 }, om: { v: 'azure:zh-CN-YunxiNeural', p: 0.9 }, b: { v: 'azure:zh-CN-YunxiNeural', p: 1.1 },
-    f: { v: 'azure:zh-CN-XiaoyiNeural', p: 1 }, of: { v: 'azure:zh-CN-XiaoyiNeural', p: 0.9 }, g: { v: 'azure:zh-CN-XiaoyiNeural', p: 1.1 }, u: { v: '', p: 1 }
-  },
-  // 手機、瀏覽器的聲音每台不同，預設只用音高分男女，聲音要在設定裡自己指定
-  device: {
-    m: { v: '', p: 0.85 }, om: { v: '', p: 0.8 }, b: { v: '', p: 0.95 },
-    f: { v: '', p: 1.15 }, of: { v: '', p: 1.05 }, g: { v: '', p: 1.25 }, u: { v: '', p: 1 }
-  }
-};
+// 2026-12-10 Ken：常分不清男角女角（說話的人判錯就配錯聲音），預設改成每個角色都跟旁白同一個聲音、音高 1；
+// 要分聲音的人在朗讀設定「對白換聲音…」自己指定（之前的預設：雲端男角雲希、女角曉伊、老 0.9 少 1.1；手機只用音高分男女）
+const CAST_SAME = () => Object.fromEntries(CAST_ROLES.map(([k]) => [k, { v: '', p: 1 }]));
+const CAST_DEFAULT = { cloud: CAST_SAME(), device: CAST_SAME() };
 function castConfig(kind) {
   const mine = (prefs.castVoices && prefs.castVoices[kind]) || {};
   const out = {};
